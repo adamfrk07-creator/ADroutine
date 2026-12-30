@@ -285,41 +285,10 @@ body { font-family: 'Outfit', sans-serif; color: var(--text); min-height: 100vh;
   <div class="section"><div class="sec-label"><span class="sec-tag tg-teal">🌙 Evening</span><span class="sec-time" id="evening-time">20:00 – 22:15</span></div><div class="card" id="list-evening"></div></div>
   <div class="section"><div class="sec-label"><span class="sec-tag tg-red">⚡ Daily habits</span></div><div class="card"><div class="chip-grid" id="list-daily"></div></div></div>
 
-  <div class="section">
-    <div class="sec-label"><span class="sec-tag tg-teal">💧 Hydration</span><span class="sec-time">Goal: 2.5L</span></div>
-    <div class="card"><div class="water-inner">
-      <div class="water-top"><span class="water-title">Water intake</span><span class="water-val" id="water-val">0.0L</span></div>
-      <div class="water-goal">+/− 0.25L per tap · no upper limit</div>
-      <div class="water-bar-bg" style="height:4px;background:var(--s3);border-radius:2px;margin:10px 0"><div class="water-bar-fill" id="water-fill" style="width:0%;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--teal),var(--lime));transition:width 0.3s"></div></div>
-      <div class="stepper-row" style="margin-top:8px">
-        <button class="step-btn" onclick="adjustWater(-0.25)">−</button>
-        <div class="step-mid">
-          <div class="step-val" id="water-stepper-val">0.0L</div>
-          <div class="step-sub" id="water-stepper-sub">0.0 / 2.5L</div>
-        </div>
-        <button class="step-btn" onclick="adjustWater(0.25)">+</button>
-      </div>
-    </div></div>
-  </div>
-
   <div class="section" style="margin-bottom:20px">
     <div class="sec-label"><span class="sec-tag tg-lime">✍️ Daily Journal</span></div>
     <div class="card">
       <div class="journal-body">
-        <!-- SLEEP -->
-        <div class="jprompt">
-          <div class="jlabel">😴 Spánek — kolik jsem spal</div>
-          <div class="stepper-row">
-            <button class="step-btn" onclick="adjustSleep(-15)">−</button>
-            <div class="step-mid">
-              <div class="step-val" id="sleep-val">0h 0m</div>
-              <div class="step-sub" id="sleep-sub">cíl: 7h 30m · +/− 15 min</div>
-            </div>
-            <button class="step-btn" onclick="adjustSleep(15)">+</button>
-          </div>
-          <div class="step-bar-bg"><div class="step-bar-fill" id="sleep-bar" style="width:0%;background:var(--red)"></div></div>
-          <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);margin-top:4px"><span>0h</span><span>4h</span><span style="color:var(--lime)">7h30 ✓</span><span>12h</span></div>
-        </div>
         <div class="jprompt"><div class="jlabel">What happened today</div><textarea class="jinput" id="j-happened" placeholder="Key moments, wins, challenges..." rows="2"></textarea></div>
         <div class="jprompt"><div class="jlabel">What could have been better</div><textarea class="jinput" id="j-better" placeholder="Be honest with yourself..." rows="2"></textarea></div>
         <div class="jprompt"><div class="jlabel">Short-term goals</div><textarea class="jinput" id="j-short" placeholder="This week / month..." rows="2"></textarea></div>
@@ -450,7 +419,8 @@ const WEEKDAY = {
     { id:'h6', icon:'🍺', name:'No alcohol' },
     { id:'h7', icon:'📚', name:'Self-education' },
     { id:'h8', icon:'👨‍👩‍👦', name:'Family 30+ min' },
-    { id:'h9', icon:'🔦', name:'Acne machine' },
+    { id:'h12', icon:'🌬️', name:'Breathing exercise' },
+    { id:'h11', icon:'🚿', name:'Have a shower' },
     { id:'h10', icon:'😴', name:'7h+ sleep' },
   ]
 };
@@ -482,7 +452,8 @@ const HOLIDAY = {
     { id:'h6', icon:'🍺', name:'No alcohol' },
     { id:'h7', icon:'📚', name:'Self-education' },
     { id:'h8', icon:'👨‍👩‍👦', name:'Family 30+ min' },
-    { id:'h9', icon:'🔦', name:'Acne machine' },
+    { id:'h12', icon:'🌬️', name:'Breathing exercise' },
+    { id:'h11', icon:'🚿', name:'Have a shower' },
     { id:'h10', icon:'😴', name:'7h+ sleep' },
   ]
 };
@@ -683,8 +654,6 @@ function renderToday() {
 
   renderStreak();
   renderFreeze();
-  renderWater();
-  renderSleep();
   checkYdayBanner();
   loadJournal();
 }
@@ -696,63 +665,6 @@ function toggle(id) {
   if (id === 'h3') { /* manual only */ }
   saveState(); renderToday();
   if (d.habits[id]) showToast('✓ Done');
-}
-
-// ─── WATER ───
-// ─── WATER ───
-function adjustWater(delta) {
-  const d = dayState();
-  d.water = Math.max(0, Math.round(((d.water||0) + delta) * 100) / 100);
-  d.habits['h3'] = d.water >= WATER_GOAL;
-  saveState(); renderWater();
-}
-function renderWater() {
-  const d = dayState();
-  const L = Math.round((d.water||0) * 100) / 100;
-  const pct = Math.min(L / WATER_GOAL, 1);
-  const over = L > WATER_GOAL;
-  const valEl = document.getElementById('water-val');
-  if (valEl) valEl.textContent = L.toFixed(2).replace(/\.?0+$/,'') + 'L';
-  const fillEl = document.getElementById('water-fill');
-  if (fillEl) {
-    fillEl.style.width = Math.min(pct * 100, 100) + '%';
-    fillEl.style.background = over ? 'linear-gradient(90deg,var(--lime),#38bdf8)' : 'linear-gradient(90deg,var(--teal),var(--lime))';
-  }
-  const sv = document.getElementById('water-stepper-val');
-  if (sv) {
-    sv.textContent = L.toFixed(2).replace(/\.?0+$/,'') + 'L';
-    sv.className = 'step-val ' + (L >= WATER_GOAL ? 'good' : L >= WATER_GOAL * 0.6 ? 'warn' : 'bad');
-  }
-  const ss = document.getElementById('water-stepper-sub');
-  if (ss) ss.textContent = over ? `${L.toFixed(2).replace(/\.?0+$/,'')}L — cíl splněn 💧` : `${L.toFixed(2).replace(/\.?0+$/,'')} / ${WATER_GOAL}L`;
-}
-
-// ─── SLEEP ───
-function adjustSleep(delta) {
-  const d = dayState();
-  d.sleepMin = Math.max(0, Math.min(720, (d.sleepMin||0) + delta));
-  d.habits['h10'] = d.sleepMin >= SLEEP_GOAL;
-  saveState(); renderSleep();
-}
-function renderSleep() {
-  const d = dayState();
-  const mins = d.sleepMin || 0;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  const pct = Math.min(mins / SLEEP_GOAL, 1);
-  const over = mins >= SLEEP_GOAL;
-  const sv = document.getElementById('sleep-val');
-  if (sv) {
-    sv.textContent = `${h}h ${m}m`;
-    sv.className = 'step-val ' + (over ? 'good' : mins >= SLEEP_GOAL * 0.8 ? 'warn' : 'bad');
-  }
-  const ss = document.getElementById('sleep-sub');
-  if (ss) ss.textContent = over ? `✓ cíl splněn (${h}h ${m}m)` : `cíl: 7h 30m`;
-  const bar = document.getElementById('sleep-bar');
-  if (bar) {
-    bar.style.width = Math.min(pct * 100, 100) + '%';
-    bar.style.background = over ? 'var(--lime)' : mins >= SLEEP_GOAL * 0.8 ? 'var(--gold)' : 'var(--red)';
-  }
 }
 
 // ─── STREAK DOTS ───
@@ -832,7 +744,6 @@ function loadJournal() {
   document.getElementById('j-better').value   = j.better   || '';
   document.getElementById('j-short').value    = j.short    || '';
   document.getElementById('j-long').value     = j.long     || '';
-  renderSleep();
 }
 function saveJournal() {
   const d = dayState();
