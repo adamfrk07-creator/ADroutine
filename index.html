@@ -466,16 +466,35 @@ const STREAK_THRESHOLD = 0.75;
 
 let state = {}, calYear, calMonth, weekendMode = false, holidayMode = false, ydayTasks = {};
 
+// Leftover data from older app versions on the same site can have a different shape.
+// Repair it instead of crashing; anything unrecognised is kept aside under _legacy, not deleted.
+function sanitizeState() {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
+  Object.keys(state).forEach(k => {
+    if (k.startsWith('_')) return;
+    const d = state[k];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !d || typeof d !== 'object' || Array.isArray(d)) {
+      if (!state._legacy || typeof state._legacy !== 'object') state._legacy = {};
+      state._legacy[k] = d;
+      delete state[k];
+      return;
+    }
+    if (!d.habits || typeof d.habits !== 'object' || Array.isArray(d.habits)) {
+      d.habits = (d.tasks && typeof d.tasks === 'object' && !Array.isArray(d.tasks)) ? d.tasks : {};
+    }
+    if (d.journal && typeof d.journal !== 'object') delete d.journal;
+    if (d.journal === null) delete d.journal;
+  });
+}
 function loadState() {
+  state = {};
   try {
     const r = localStorage.getItem('adam_v6');
-    if (r) {
-      const s = JSON.parse(r);
-      state = s;
-      weekendMode = s._weekend || false;
-      holidayMode = s._holiday !== undefined ? s._holiday : isHolidayDateRange(new Date());
-    }
+    if (r) state = JSON.parse(r);
   } catch { state = {}; }
+  sanitizeState();
+  weekendMode = !!state._weekend;
+  holidayMode = state._holiday !== undefined ? !!state._holiday : isHolidayDateRange(new Date());
 }
 function saveState() {
   state._weekend = weekendMode;
@@ -515,7 +534,8 @@ function yKey() { const d = new Date(); d.setDate(d.getDate()-1); return `${d.ge
 function dateKey(d) { return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; }
 function dayState() {
   const k = todayKey();
-  if (!state[k]) state[k] = { habits:{}, water:0, mode:getTodayMode() };
+  if (!state[k] || typeof state[k] !== 'object') state[k] = { habits:{}, water:0, mode:getTodayMode() };
+  if (!state[k].habits || typeof state[k].habits !== 'object') state[k].habits = {};
   return state[k];
 }
 
@@ -955,7 +975,11 @@ function init() {
     renderToday();
 
   } catch (e) {
-    document.body.innerHTML = '<div style="padding:40px 20px;color:#fff;font-family:monospace;font-size:13px;white-space:pre-wrap">ERROR LOADING APP:\n\n' + e.message + '\n\n' + (e.stack||'') + '</div>';
+    document.body.innerHTML = '<div style="padding:40px 20px;color:#fff;font-family:system-ui,sans-serif;font-size:15px;line-height:1.5">'
+      + '<h2 style="margin-bottom:8px">Something went wrong</h2>'
+      + '<p style="opacity:.7;margin-bottom:18px">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</p>'
+      + '<button onclick="location.reload()" style="padding:12px 18px;border-radius:12px;border:0;background:#b8f53a;color:#06060e;font-weight:700;margin-right:10px">Try again</button>'
+      + '<button onclick="if(confirm(\'Delete the saved routine data on this device and start fresh?\')){localStorage.removeItem(\'adam_v6\');location.reload();}" style="padding:12px 18px;border-radius:12px;border:1px solid #555;background:none;color:#fff;font-weight:600">Reset saved data</button></div>';
   }
 }
 init();
